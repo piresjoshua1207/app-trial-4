@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudySprint – Study Planner & Revision Tracker</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>📚 StudySprint</h1>
+  <div class="hud">
+    <span id="flame" class="flame off" title="Streak">🔥 <b id="streakNum">0</b>d</span>
+    <span class="pill">⭐ <b id="xpNum">0</b> XP · <span id="rank">Rookie</span></span>
+    <span class="pill" id="countdown">No upcoming exam</span>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="alertsCard"><h2>🔔 Smart Alerts</h2><ul id="alerts" class="alerts"></ul></section>
+
+  <section class="card" id="formCard">
+    <h2 id="formTitle">➕ Log Study Session</h2>
+    <form id="sessionForm" novalidate>
+      <div class="grid2">
+        <label>Subject *<input id="fSubject" list="subjectList" maxlength="40" placeholder="e.g. Science"></label>
+        <label>Topic *<input id="fTopic" maxlength="80" placeholder="e.g. Photosynthesis"></label>
+        <label>Minutes (1–600) *<input id="fMinutes" type="number" min="1" max="600" step="1" inputmode="numeric"></label>
+        <label>Date *<input id="fDate" type="date" min="2020-01-01"></label>
+        <label>Confidence (1–5) *
+          <select id="fConf"><option value="">Select…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </label>
+        <label>Notes (optional)<input id="fNotes" maxlength="120"></label>
+      </div>
+      <datalist id="subjectList"></datalist>
+      <p id="formErr" class="err" role="alert"></p>
+      <div class="row">
+        <button class="btn" id="saveBtn" type="submit">Save Session</button>
+        <button class="btn ghost" id="cancelBtn" type="button" hidden>Cancel edit</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>📊 Last 7 Days Dashboard</h2>
+    <div class="stats">
+      <div class="stat"><span>Total hours</span><b id="totalHours">0</b></div>
+      <div class="stat"><span>Weakest subject</span><b id="weakest">—</b></div>
+    </div>
+    <div class="chartBox"><canvas id="chart"></canvas></div>
+    <p id="chartFallback" class="muted" hidden>Chart.js could not load (offline?). Hours: <span id="chartText"></span></p>
+    <div class="row target">
+      <label>Weekly target (hours)<input id="target" type="number" min="1" max="100" step="1"></label>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <p class="muted" id="barText"></p>
+  </section>
+
+  <section class="card">
+    <h2>🎯 Daily Quests</h2>
+    <ul id="quests" class="quests"></ul>
+  </section>
+
+  <section class="card">
+    <h2>🔥 Streak Milestones</h2>
+    <div id="milestones" class="miles"></div>
+  </section>
+
+  <section class="card">
+    <h2>🧭 Subject Readiness</h2>
+    <p class="muted">Study points (up to 60, from logged minutes: 10 hrs = full) + test bonus (up to 40, from flashcard self-test scores).</p>
+    <div id="readiness"></div>
+  </section>
+
+  <section class="card">
+    <h2>⏱️ Focus Timer</h2>
+    <div class="timer"><span id="timeLeft">25:00</span></div>
+    <div class="row">
+      <label class="inl">Minutes<input id="timerMin" type="number" min="1" max="180" value="25"></label>
+      <button class="btn" id="tStart">Start</button>
+      <button class="btn ghost" id="tPause">Pause</button>
+      <button class="btn ghost" id="tReset">Reset</button>
+      <button class="btn ghost" id="tLog">Log to form</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>📅 Exam Timetable</h2>
+    <form id="examForm" class="grid2" novalidate>
+      <label>Subject *<input id="eSubject" list="subjectList" maxlength="40"></label>
+      <label>Topic *<input id="eTopic" maxlength="80"></label>
+      <label>Exam date *<input id="eDate" type="date"></label>
+      <label>Study duration (min, 1–600) *<input id="eDur" type="number" min="1" max="600"></label>
+      <button class="btn" type="submit">Add exam</button>
+    </form>
+    <p id="examErr" class="err" role="alert"></p>
+    <ul id="exams" class="list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>🃏 Flashcard Self-Test</h2>
+    <form id="cardForm" class="grid2" novalidate>
+      <label>Subject *<input id="cSubject" list="subjectList" maxlength="40"></label>
+      <label>Question *<input id="cQ" maxlength="150"></label>
+      <label>Answer *<input id="cA" maxlength="200"></label>
+      <button class="btn" type="submit">Add card</button>
+    </form>
+    <p id="cardErr" class="err" role="alert"></p>
+    <div class="row">
+      <select id="testSubject"></select>
+      <button class="btn" id="startTest">Start self-test</button>
+    </div>
+    <div id="testArea" class="testArea" hidden>
+      <p class="muted" id="testProg"></p>
+      <div class="flash" id="flash"></div>
+      <div class="row">
+        <button class="btn ghost" id="reveal">Check / Flip</button>
+        <button class="btn" id="gotIt" disabled>✅ I got it</button>
+        <button class="btn danger" id="missed" disabled>❌ Missed</button>
+      </div>
+    </div>
+    <p id="testResult" class="ok"></p>
+    <details><summary>My cards (<span id="cardCount">0</span>)</summary><ul id="cards" class="list"></ul></details>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ Session History</h2>
+    <div class="filters">
+      <input id="qSearch" placeholder="Search keyword…">
+      <select id="qSubject"></select>
+      <label class="inl">From<input id="qFrom" type="date"></label>
+      <label class="inl">To<input id="qTo" type="date"></label>
+      <button class="btn ghost" id="clearF">Clear</button>
+    </div>
+    <p id="filterErr" class="err"></p>
+    <ul id="history" class="list"></ul>
+  </section>
+</main>
+<footer>Fictional sample data · saved only in your browser · <button class="link" id="resetAll">Reset all data</button></footer>
+<script src="app.js"></script>
+</body>
+</html>
